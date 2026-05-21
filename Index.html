@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cronograma Maestro – Oficina de Transformación La Vianda</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#FAFAF8;--surface:#FFFFFF;--border:#E8E4DC;
+  --txt:#1A1A18;--txt2:#6B6860;--txt3:#9E9C96;
+  --accent:#E2620D;
+  --font:'Segoe UI',system-ui,-apple-system,sans-serif;
+}
+body{font-family:var(--font);font-size:12px;color:var(--txt);background:var(--bg);min-height:100vh}
+
+/* HEADER */
+.header{background:var(--surface);border-bottom:2px solid var(--accent);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.logo-wrap{display:flex;align-items:center;gap:12px}
+.logo-ot{width:44px;height:44px;background:var(--accent);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.brand-title{font-size:14px;font-weight:700;color:var(--txt);letter-spacing:-.3px}
+.brand-sub{font-size:10.5px;color:var(--txt2)}
+.header-kpi{text-align:right}
+.kpi-label{font-size:9.5px;color:var(--txt3);text-transform:uppercase;letter-spacing:.5px}
+.kpi-val{font-size:14px;font-weight:700;color:var(--accent)}
+
+/* LEGEND */
+.legend{display:flex;flex-wrap:wrap;gap:14px;padding:9px 24px;background:var(--surface);border-bottom:.5px solid var(--border);align-items:center}
+.leg{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--txt2)}
+.leg-sq{width:11px;height:11px;border-radius:3px;flex-shrink:0}
+.leg-div{width:1px;height:14px;background:var(--border)}
+.etag{font-size:9px;font-weight:700;padding:2px 6px;border-radius:3px}
+.e1t{background:#FEF0E6;color:#A03E06}.e2t{background:#E6EFF8;color:#1A5B99}.e3t{background:#E6F2E6;color:#1A6B2A}
+
+/* HINT */
+.hint{padding:7px 24px;background:#FEF9F5;border-bottom:.5px solid #F0D8C8;font-size:10.5px;color:#8B4513}
+
+/* WRAP */
+.wrap{padding:16px 24px 48px}
+.gantt-outer{overflow-x:auto;border:.5px solid var(--border);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;min-width:900px;width:100%}
+
+/* Column widths */
+.col-act{min-width:200px;width:200px;max-width:200px}
+.col-resp{min-width:114px;width:114px;max-width:114px}
+.col-av{min-width:44px;width:44px}
+.col-cell{width:25px;min-width:25px}
+
+/* Banner row */
+.tr-ban td{padding:3px 0;text-align:center;font-size:8px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;border-bottom:1.5px solid;border-left:.5px solid var(--border)}
+.bh-blank{background:var(--bg);border-color:var(--border);color:transparent}
+.bh-e1{background:#FEF0E6;color:#A03E06;border-color:#E2850D}
+.bh-e2{background:#E6EFF8;color:#1A5B99;border-color:#2E75B6}
+.bh-e3{background:#E6F2E6;color:#1A6B2A;border-color:#2E7D32}
+
+/* Month headers */
+.th-lbl{text-align:left;padding:5px 8px;font-size:9.5px;font-weight:600;color:var(--txt2);border-bottom:.5px solid var(--border);background:var(--bg);white-space:nowrap}
+.th-m{text-align:center;font-size:8px;font-weight:500;padding:4px 1px;border-bottom:.5px solid var(--border);background:var(--bg);color:var(--txt3);white-space:nowrap}
+.th-m.cur{color:var(--accent);font-weight:700;background:#FEF0E6}
+
+/* Block separator */
+.tr-blk td{padding:5px 8px;font-size:9px;font-weight:700;color:var(--txt2);letter-spacing:.4px;text-transform:uppercase;border-top:1.5px solid var(--border);border-bottom:.5px solid var(--border);background:var(--bg)}
+.blk-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+
+/* AREA rows */
+.tr-area{cursor:pointer}
+.tr-area.no-acts{cursor:default}
+.tr-area:not(.no-acts):hover .td-name{background:#FBF7F3}
+.td-name{padding:6px 8px;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;min-width:200px;border-bottom:.5px solid var(--border);vertical-align:middle}
+.td-name .chev{display:inline-block;font-size:10px;margin-right:4px;transition:transform .18s;color:var(--txt3);vertical-align:middle}
+.td-name .chev.open{transform:rotate(90deg)}
+.td-resp{padding:5px 8px;font-size:9.5px;color:var(--txt2);white-space:nowrap;min-width:114px;max-width:114px;border-bottom:.5px solid var(--border);vertical-align:middle}
+.td-av{padding:4px 5px;font-size:10px;font-weight:600;text-align:center;border-bottom:.5px solid var(--border);vertical-align:middle;white-space:nowrap}
+.td-cell{padding:2px 1px;text-align:center;border-bottom:.5px solid var(--border);width:25px;min-width:25px;vertical-align:middle}
+
+/* Phase bars - AREA level */
+.bar{height:13px;border-radius:3px;margin:0 1px;display:flex;align-items:center;justify-content:center;font-size:6px;font-weight:700;letter-spacing:.2px}
+.ph-A{background:#D97706;color:#fff}
+.ph-D{background:#2E75B6;color:#fff}
+.ph-C{background:#B8860B;color:#fff}
+.ph-I{background:#2E7D32;color:#fff}
+.ph-O{background:#6A1B9A;color:#fff}
+.ph-S{background:#0F766E;color:#fff}
+
+/* ACT rows */
+.tr-act{display:none}
+.tr-act.open{display:table-row}
+.td-act-name{padding:4px 8px 4px 22px;font-size:10px;color:var(--txt2);font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;min-width:200px;border-bottom:.5px solid var(--border);background:#FDFCFB;vertical-align:middle}
+.td-act-resp{padding:4px 8px;font-size:9px;color:var(--txt3);border-bottom:.5px solid var(--border);background:#FDFCFB;vertical-align:middle}
+.td-act-av{padding:3px 5px;font-size:9px;text-align:center;border-bottom:.5px solid var(--border);background:#FDFCFB;vertical-align:middle}
+.td-act-cell{padding:2px 1px;text-align:center;border-bottom:.5px solid var(--border);background:#FDFCFB;width:25px;min-width:25px;vertical-align:middle}
+.act-bar{height:9px;border-radius:2px;margin:0 1px;opacity:.85}
+
+/* Column shading */
+.s1{background:#FFFCF9}.s2{background:#F8FBFF}.s3{background:#F8FDF8}
+.cur-col{background:#FEF9F5!important}
+.td-act-cell.s1{background:#FDFAF6}.td-act-cell.s2{background:#F5F9FD}.td-act-cell.s3{background:#F5FCF5}
+.td-act-cell.cur-col{background:#FEF6EF!important}
+
+/* Semáforo */
+.sf-ok{color:#2E7D32;font-weight:700}
+.sf-lv{color:#B8860B;font-weight:700}
+.sf-at{color:#C62828;font-weight:700}
+
+/* Cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px;margin-top:18px}
+.card{background:var(--surface);border:.5px solid var(--border);border-radius:10px;padding:12px 14px}
+.card-lbl{font-size:9.5px;color:var(--txt3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.card-val{font-size:20px;font-weight:700;color:var(--txt);line-height:1.1}
+.card-sub{font-size:9.5px;color:var(--txt2);margin-top:2px}
+.c-accent{color:var(--accent)}.c-red{color:#C62828}.c-grn{color:#2E7D32}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-wrap">
+    <div class="logo-ot">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+        <circle cx="13" cy="13" r="11" stroke="#fff" stroke-width="1.4"/>
+        <path d="M6.5 13h13M13 6.5v13" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="13" cy="13" r="2.6" fill="#fff"/>
+        <path d="M9 9l8 8M17 9l-8 8" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".45"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-title">Oficina de Transformación · La Vianda / Holding NP S.A.S</div>
+      <div class="brand-sub">Cronograma Maestro — Junta Directiva · Mayo 2026 &nbsp;|&nbsp; 5 Bloques · 8 Casos de Negocio</div>
+    </div>
+  </div>
+  <div class="header-kpi">
+    <div class="kpi-label">Beneficio objetivo</div>
+    <div class="kpi-val">$13.1 MM COP</div>
+  </div>
+</div>
+
+<div class="legend">
+  <div class="leg"><div class="leg-sq ph-A"></div>Análisis</div>
+  <div class="leg"><div class="leg-sq ph-D"></div>Diseño</div>
+  <div class="leg"><div class="leg-sq ph-C"></div>Capacitación</div>
+  <div class="leg"><div class="leg-sq ph-I"></div>Implementación</div>
+  <div class="leg"><div class="leg-sq ph-O"></div>Documentación</div>
+  <div class="leg"><div class="leg-sq ph-S"></div>Sostenibilidad</div>
+  <div class="leg-div"></div>
+  <div class="leg"><span class="etag e1t">Etapa I</span>&nbsp;Ene–Oct 2026</div>
+  <div class="leg"><span class="etag e2t">Etapa II</span>&nbsp;Nov 2026–Ago 2027</div>
+  <div class="leg"><span class="etag e3t">Etapa III</span>&nbsp;Sep–Dic 2027</div>
+  <div class="leg-div"></div>
+  <div class="leg">🟢 En línea &nbsp;🟡 Leve retraso &nbsp;🔴 Atraso</div>
+</div>
+
+<div class="hint">▶ Haz clic en cualquier área o caso de negocio para desplegar / colapsar sus actividades de detalle</div>
+
+<div class="wrap">
+<div class="gantt-outer"><table id="gt"></table></div>
+
+<div class="cards">
+  <div class="card"><div class="card-lbl">Casos de negocio</div><div class="card-val">8</div><div class="card-sub">CN1–CN7 críticos + CN8 Finanzas</div></div>
+  <div class="card"><div class="card-lbl">Bloques</div><div class="card-val c-accent">5</div><div class="card-sub">Etapas I, II y III</div></div>
+  <div class="card"><div class="card-lbl">Frentes activos</div><div class="card-val">26</div><div class="card-sub">Áreas / frentes de trabajo</div></div>
+  <div class="card"><div class="card-lbl">Actividades totales</div><div class="card-val">69</div><div class="card-sub">CN1–CN7 (56) + CN8 (13)</div></div>
+  <div class="card"><div class="card-lbl">Vencimiento Cto. 1</div><div class="card-val c-red">Oct-26</div><div class="card-sub">Fin Etapa I</div></div>
+</div>
+</div>
+
+<script>
+const PC={ANÁ:{cls:'ph-A',lb:'ANÁ'},DIS:{cls:'ph-D',lb:'DIS'},CAP:{cls:'ph-C',lb:'CAP'},IMP:{cls:'ph-I',lb:'IMP'},DOC:{cls:'ph-O',lb:'DOC'},SOS:{cls:'ph-S',lb:'SOS'},ANA:{cls:'ph-A',lb:'ANÁ'}};
+const MONTHS=['Ene-26','Feb-26','Mar-26','Abr-26','May-26','Jun-26','Jul-26','Ago-26','Sep-26','Oct-26','Nov-26','Dic-26','Ene-27','Feb-27','Mar-27','Abr-27','May-27','Jun-27','Jul-27','Ago-27','Sep-27','Oct-27','Nov-27','Dic-27','Ene-28'];
+const N=MONTHS.length, CUR=4;
+const SHADE=MONTHS.map((_,i)=>i<=9?'s1':i<=19?'s2':i<=23?'s3':'');
+const ETAPAS=[
+  {l:'ETAPA I · Ene–Oct 2026',s:0,e:9,c:'bh-e1'},
+  {l:'ETAPA II · Nov 2026 – Ago 2027',s:10,e:19,c:'bh-e2'},
+  {l:'ETAPA III · Sep–Dic 2027',s:20,e:23,c:'bh-e3'},
+  {l:'Ene-28',s:24,e:24,c:'bh-blank'}
+];
+
+function sfHtml(s){
+  if(!s)return'';
+  if(s.includes('🟢'))return'<span class="sf-ok">🟢</span>';
+  if(s.includes('🟡'))return'<span class="sf-lv">🟡</span>';
+  if(s.includes('🔴'))return'<span class="sf-at">🔴</span>';
+  return s;
+}
+function avHtml(v){
+  if(v===null||v===undefined||v==='')return'—';
+  let p=typeof v==='number'?Math.round(v*100):(parseInt(String(v))||0);
+  if(String(v).includes('%'))p=parseInt(String(v))||0;
+  const c=p>=60?'#2E7D32':p>=30?'#B8860B':'#9E9C96';
+  return`<div style="height:4px;background:#EDE9E2;border-radius:2px;width:34px;display:inline-block;vertical-align:middle"><div style="height:4px;border-radius:2px;background:${c};width:${Math.min(p,100)}%"></div></div><br><span style="font-size:8.5px;color:var(--txt3)">${p}%</span>`;
+}
+
+const DATA=[
+/* ═══════════════ BLOQUE 1 ═══════════════ */
+{label:'BLOQUE 1 – CASOS DE NEGOCIO  |  Todos críticos 🔴  |  Impacto ~$19MM+ COP',color:'#E2620D',areas:[
+ {name:'CN1: Estandarización Recetas, Minutas y Conocimiento',resp:'Claywi Díaz',sf:'🟢 OK',
+  months:['ANÁ','ANÁ','ANÁ','ANÁ','DIS','DIS','DIS','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null],
+  acts:[
+   {n:'Desarrollar estándar de ficha técnica',av:0.31,sf:'🟢 OK',m:[null,'ANÁ','ANÁ','ANÁ','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null,null,null,null,null,null]},
+   {n:'Categorizar y depurar +4.000 recetas',av:0.36,sf:'🟢 OK',m:['ANÁ','ANÁ','ANÁ','ANÁ','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null,null,null,null,null,null]},
+   {n:'Actualizar perfiles nutricionales',av:0.2,sf:'🟢 OK',m:[null,'ANÁ','ANÁ','ANÁ',null,null,'DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null]},
+   {n:'Digitalizar recetas e instructivos (Google Stich)',av:0.19,sf:'🟢 OK',m:[null,null,'ANÁ','ANÁ',null,null,'DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null]},
+   {n:'Diseñar sistema de gestión del conocimiento',av:0.2,sf:'🟢 OK',m:[null,null,'ANÁ','ANÁ',null,null,null,null,'DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null]},
+   {n:'Estructurar academia interna de chefs La Vianda',av:0.13,sf:'🟡 Leve',m:[null,'ANÁ','ANÁ',null,null,null,null,null,'DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null]},
+   {n:'Diseñar cotizador digital de recetas',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,null,null,null,'ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null]},
+   {n:'Implementar estimación predictiva de demanda',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,null,null,null,'ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null]},
+  ]},
+ {name:'CN2: Logística CENDIS, Casinos y Plantas',resp:'Francisco Salcedo',sf:'🟡 Leve',
+  months:['ANÁ','ANÁ','ANÁ','ANÁ','DIS','DIS','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null],
+  acts:[
+   {n:'Analizar rutas y capacidades CDP',av:0.23,sf:'🟡 Leve',m:[null,null,'ANÁ','ANÁ','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null,null,null,null,null]},
+   {n:'Rediseñar layout de CENDIS',av:0.18,sf:'🟡 Leve',m:[null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null]},
+   {n:'Normalizar sistema de canastillas',av:0.29,sf:'🟢 OK',m:['ANÁ','ANÁ','ANÁ','DIS',null,'DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null,null,null,null,null]},
+   {n:'Definir criterios de producto no conforme (PNC)',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,null,null,'ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null]},
+   {n:'Corregir fallas de flujo entre áreas',av:0.2,sf:'🟡 Leve',m:['ANÁ','ANÁ','ANÁ',null,null,null,null,'DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null]},
+   {n:'Monitorear cumplimiento de minutas en despacho',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null]},
+   {n:'Estandarizar despacho y trazabilidad vehículo',av:0.13,sf:'🟢 OK',m:[null,'ANÁ','ANÁ',null,null,null,null,null,'DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null]},
+   {n:'Diseñar tablero logístico KPIs en Power BI',av:0.23,sf:'🟡 Leve',m:[null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null,null,null,null,null]},
+  ]},
+ {name:'CN3: Compras y Gestión de la Demanda',resp:'Diego Vélez',sf:'🟢 OK',
+  months:['ANÁ','ANÁ','ANÁ','ANÁ','DIS','DIS','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null],
+  acts:[
+   {n:'Segmentar proveedores ABC (completado ✓)',av:0.63,sf:'🟢 OK',m:['ANÁ','ANÁ','ANÁ','DIS','DIS',null,null,null,'CAP','IMP','DOC',null,null,null,null,null,null,null,null,null,null,null,null,null,null]},
+   {n:'Analizar matriz costo-consumo (Spend-Cube)',av:0.13,sf:'🟡 Leve',m:[null,null,'ANÁ','ANÁ',null,'DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null]},
+   {n:'Normalizar caja y cartera de corto plazo',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,'ANÁ','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null]},
+   {n:'Automatizar proceso compras/facturación en ERP',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null]},
+   {n:'Conectar demanda con compras (S&OP compras)',av:0.5,sf:'🟢 OK',m:[null,'ANÁ','ANÁ','DIS','DIS',null,null,null,'CAP','IMP','IMP',null,'DOC',null,null,null,null,null,null,null,null,null,null,null,null]},
+   {n:'Definir política de negociación por proveedor',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,null,null,'ANÁ','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null]},
+   {n:'Reducir compras reactivas y excepciones',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,null,null,null,null,'DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null]},
+   {n:'Montar tablero de ahorro y cumplimiento BI',av:0.63,sf:'🟢 OK',m:['ANÁ','ANÁ','ANÁ','DIS','DIS',null,null,'CAP','IMP','DOC',null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},
+  ]},
+ {name:'CN4: Excelencia Operacional Plantas, CENDIS y Casinos',resp:'Juan Ballesteros',sf:'🟢 OK',
+  months:['ANÁ','ANÁ','ANÁ','ANÁ','ANÁ','DIS','DIS','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null],
+  acts:[
+   {n:'Mapear procesos críticos end-to-end',av:0.2,sf:'🟢 OK',m:[null,null,'ANÁ','ANÁ','ANÁ','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null,null]},
+   {n:'Normalizar recibo y almacenamiento por tipología',av:0.07,sf:'🟡 Leve',m:[null,null,null,null,'ANÁ','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null]},
+   {n:'Optimizar recepción y clasificación de MP',av:0.13,sf:'🟢 OK',m:[null,'ANÁ','ANÁ',null,null,null,'DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null,null]},
+   {n:'Transformar procesos de alistamiento (cárnicos)',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,'ANÁ','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null]},
+   {n:'Optimizar empacado y almacenamiento final',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,null,'ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null]},
+   {n:'Implementar codificación integral y FIFO/FEFO',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,null,null,'ANÁ','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null]},
+   {n:'Diseñar metodología de mejora continua',av:0.15,sf:'🟢 OK',m:[null,null,'ANÁ','ANÁ',null,null,null,null,null,null,'DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null]},
+   {n:'Activar tablero operativo de productividad',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,null,null,null,null,'ANÁ','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null]},
+  ]},
+ {name:'CN5: Parametrización ZEUS ERP y Adopción de Módulos',resp:'Equipo TI / OT',sf:'🟢 OK',
+  months:['ANÁ','ANÁ','ANÁ','ANÁ','ANÁ','DIS','DIS','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null],
+  acts:[
+   {n:'Diagnosticar uso actual ZEUS – mapa módulos (✓)',av:0.67,sf:'🟢 OK',m:['ANÁ','ANÁ','ANÁ','DIS',null,null,'CAP','DOC',null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},
+   {n:'Actualizar módulo compras end-to-end en Zeus',av:0.08,sf:'🟡 Leve',m:[null,null,null,null,'ANÁ','ANÁ',null,null,null,'DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null]},
+   {n:'Activar multi-almacén e inventarios en Zeus',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null]},
+   {n:'Conectar facturación con inventarios en Zeus',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,null,'ANÁ','ANÁ','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null]},
+   {n:'Crear instructivos Zeus por rol y proceso',av:0.15,sf:'🟢 OK',m:[null,null,'ANÁ','ANÁ',null,null,null,null,null,null,'DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null]},
+   {n:'Capacitar usuarios por área en Zeus',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,null,null,null,null,'ANÁ','DIS','CAP','CAP','CAP','CAP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null]},
+   {n:'Habilitar información contable en tiempo real',av:0.3,sf:'🟢 OK',m:['ANÁ','ANÁ','ANÁ','DIS','DIS',null,null,null,null,'CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null]},
+   {n:'Medir adopción funcional del ERP',av:0.3,sf:'🟢 OK',m:['ANÁ','ANÁ','ANÁ','DIS',null,null,null,null,null,'CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null]},
+  ]},
+ {name:'CN6: Tecnificación y Digitalización de Procesos',resp:'Equipo TI / OT',sf:'🟢 OK',
+  months:['ANÁ','ANÁ','ANÁ','ANÁ','ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null],
+  acts:[
+   {n:'Identificar procesos altamente manuales',av:0,sf:'🟢 OK',m:['ANÁ','ANÁ','ANÁ','ANÁ','ANÁ','DIS','DIS','CAP','IMP','IMP','IMP','DOC',null,null,null,null,null,null,null,null,null,null,null,null,null]},
+   {n:'Diseñar repositorio digital operativo',av:0.2,sf:'🟢 OK',m:[null,'ANÁ','ANÁ','ANÁ',null,null,'DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null,null]},
+   {n:'Automatizar captura de datos críticos',av:0.06,sf:'🟡 Leve',m:[null,null,'ANÁ','ANÁ','ANÁ',null,null,'DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null]},
+   {n:'Construir tableros Power BI por frente',av:0.3,sf:'🟢 OK',m:['ANÁ','ANÁ','ANÁ','DIS','DIS',null,null,null,'CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null]},
+   {n:'Implementar alertas y monitoreo automático',av:0.2,sf:'🟢 OK',m:[null,null,null,null,'ANÁ','ANÁ',null,null,'DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null]},
+   {n:'Digitalizar seguimiento de JSA semanales',av:0.4,sf:'🟢 OK',m:['ANÁ','ANÁ','DIS','DIS','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null]},
+   {n:'Definir roadmap de tecnificación',av:0,sf:'🟢 OK',m:[null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null]},
+   {n:'Medir captura de beneficios digitales',av:0.17,sf:'🟢 OK',m:[null,'ANÁ','ANÁ','DIS',null,null,null,null,'CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null]},
+  ]},
+ {name:'CN7: Data Governance – Arquitectura de Información',resp:'Equipo TI / OT',sf:'🟡 Leve',
+  months:['ANÁ','ANÁ','ANÁ','ANÁ','ANÁ','ANÁ','DIS','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null],
+  acts:[
+   {n:'Levantar inventario de fuentes de datos',av:0.07,sf:'🟡 Leve',m:['ANÁ','ANÁ','ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null,null,null,null,null]},
+   {n:'Definir métricas oficiales y glosario de indicadores',av:0.06,sf:'🟢 OK',m:[null,'ANÁ','ANÁ','ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null,null,null,null]},
+   {n:'Establecer gobierno del sistema de indicadores',av:0.12,sf:'🟢 OK',m:[null,null,'ANÁ','ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null,null,null]},
+   {n:'Crear bases espejo y capa analítica',av:0.36,sf:'🟡 Leve',m:['ANÁ','ANÁ','ANÁ','DIS','DIS',null,null,'CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null]},
+   {n:'Depurar maestros y códigos (SKUs)',av:0.22,sf:'🟢 OK',m:[null,'ANÁ','ANÁ','ANÁ',null,'DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null,null,null]},
+   {n:'Estandarizar calidad del dato',av:0.05,sf:'🟢 OK',m:[null,null,null,'ANÁ','ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null]},
+   {n:'Automatizar indicadores críticos',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null]},
+   {n:'Montar comité de gobierno de datos',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,'ANÁ','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null]},
+  ]},
+]},
+/* ═══════════════ BLOQUE 2 ═══════════════ */
+{label:'BLOQUE 2 – FINANZAS Y CONTROL FINANCIERO  |  🔴 CN8 Nuevo  |  Inicio: Jul 2026',color:'#1565C0',areas:[
+ {name:'CN8: Finanzas y Control Financiero',resp:'Iván Bolaños / CFO',sf:'🟢 OK',
+  months:[null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null],
+  acts:[
+   {n:'Presupuesto y control presupuestal',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null]},
+   {n:'Planeación de flujo de caja y tesorería',av:0,sf:'🟢 OK',m:[null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null]},
+   {n:'Proyecciones financieras y escenarios',av:0,sf:'🟢 OK',m:[null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null]},
+   {n:'Gestión de pagaduría y pagos a proveedores',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null]},
+   {n:'Gestión de cartera y cuentas por cobrar',av:0,sf:'🟢 OK',m:[null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null]},
+   {n:'Asignación y gestión de centros de costo',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null]},
+   {n:'Seguimiento presupuesto vs ejecutado',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null]},
+   {n:'Control de caja y disponibilidad de recursos',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null]},
+   {n:'Confiabilidad de información contable',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null]},
+   {n:'Reportería financiera y tableros de control',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null]},
+   {n:'Evaluación de rentabilidad por línea/producto',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null]},
+   {n:'Integración financiera con operación y compras',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null]},
+   {n:'Gobierno Financiero – Comités y análisis desviaciones',av:0,sf:'🟢 OK',m:[null,null,null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null]},
+  ]},
+]},
+/* ═══════════════ BLOQUE 3 ═══════════════ */
+{label:'BLOQUE 3 – NUEVAS ÁREAS ETAPA II  |  Inicio: Noviembre 2026',color:'#2E75B6',areas:[
+ {name:'Food Innovation Specialist',resp:'Por definir',sf:'🟢 OK',months:[null,null,null,null,null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','DOC',null,null,null,null],acts:[]},
+ {name:'Administrativa',resp:'Por definir',sf:'🟢 OK',months:[null,null,null,null,null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','DOC',null,null,null,null],acts:[]},
+ {name:'Control de Calidad',resp:'Por definir',sf:'🟢 OK',months:[null,null,null,null,null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','DOC',null,null,null,null],acts:[]},
+ {name:'Gestión Humana',resp:'Por definir',sf:'🟢 OK',months:[null,null,null,null,null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','DOC',null,null,null,null],acts:[]},
+ {name:'Seguridad y Salud (SST)',resp:'Por definir',sf:'🟢 OK',months:[null,null,null,null,null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','DOC',null,null,null,null],acts:[]},
+ {name:'Costos',resp:'Por definir',sf:'🟢 OK',months:[null,null,null,null,null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','DOC',null,null,null,null],acts:[]},
+ {name:'Servicios Integrados / Mantenimiento',resp:'Por definir',sf:'🟢 OK',months:[null,null,null,null,null,null,null,null,null,null,'ANÁ','ANÁ','DIS','DIS','DIS','CAP','IMP','IMP','IMP','IMP','DOC',null,null,null,null],acts:[]},
+]},
+/* ═══════════════ BLOQUE 4 ═══════════════ */
+{label:'BLOQUE 4 – GESTIÓN DEL CAMBIO Y GOBERNANZA  |  Gloria Zapata  |  Transversal todo el proyecto',color:'#6A1B9A',areas:[
+ {name:'GC Fase 1 – Momento 1: Entender y Comprender',resp:'Gloria Zapata',sf:'🟡 Leve',
+  months:['ANÁ','ANÁ','ANÁ','DIS','CAP','CAP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null,null,null,null,null,null,null,null],acts:[]},
+ {name:'GC Fase 1 – Momento 2: Alinear y Reparar',resp:'Gloria Zapata',sf:'🔴 Atraso',
+  months:[null,null,null,null,'DIS','CAP','CAP','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null,null,null],acts:[]},
+ {name:'GC Fase 1 – Momento 3: Ejecutar y Demostrar',resp:'Gloria Zapata',sf:'🟢 OK',
+  months:[null,null,null,null,null,null,'ANÁ','DIS','CAP','CAP','CAP','CAP','CAP',null,null,null,null,null,'IMP','IMP','IMP','DOC',null,null,null],acts:[]},
+ {name:'GC Fase 2 – Sostener y Anclar',resp:'Gloria Zapata',sf:'🟡 Leve',
+  months:[null,null,null,null,null,null,null,null,'ANÁ','DIS','CAP','CAP','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null],acts:[]},
+ {name:'Comités Ágiles / Juntas Semanales de Avance (JSA)',resp:'OT',sf:'🟡 Leve',
+  months:['ANÁ','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null],acts:[]},
+ {name:'Comunicaciones e Identidad Visual OT',resp:'OT',sf:'🟡 Leve',
+  months:['ANÁ','ANÁ','DIS','CAP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','IMP','DOC',null,null,null,null],acts:[]},
+]},
+/* ═══════════════ BLOQUE 5 ═══════════════ */
+{label:'BLOQUE 5 – ETAPA III SOSTENIBILIDAD (Sep–Dic 2027)  |  Captura de valor · Check-out consultora',color:'#0F766E',areas:[
+ {name:'Captura de Valor y Medición Real vs Planeado',resp:'OT / Dirección',sf:'🟢 OK',months:[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,'SOS','SOS','SOS','SOS',null],acts:[]},
+ {name:'Deep-dive Adopción y Sostenibilidad del Cambio',resp:'Gloria Zapata',sf:'🟢 OK',months:[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,'SOS','SOS','SOS','SOS',null],acts:[]},
+ {name:'Consolidación TI, Data Governance y BI',resp:'Equipo TI',sf:'🟢 OK',months:[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,'SOS','SOS','SOS','SOS',null],acts:[]},
+ {name:'Consolidación Comercial y Cultura Organizacional',resp:'Francisco Salcedo',sf:'🟢 OK',months:[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,'SOS','SOS','SOS','SOS',null],acts:[]},
+ {name:'Check-out Consultora – Entrega Capacidades Instaladas',resp:'NORD / OT',sf:'🟢 OK',months:[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,'SOS','SOS','SOS','SOS',null],acts:[]},
+]},
+];
+
+function cellArea(ph,shade,isCur){
+  const sc=shade+(isCur?' cur-col':'');
+  if(!ph||!PC[ph])return`<td class="td-cell ${sc}"></td>`;
+  return`<td class="td-cell ${sc}"><div class="bar ${PC[ph].cls}">${PC[ph].lb}</div></td>`;
+}
+function cellAct(ph,shade,isCur){
+  const sc=shade+(isCur?' cur-col':'');
+  if(!ph||!PC[ph])return`<td class="td-act-cell ${sc}"></td>`;
+  return`<td class="td-act-cell ${sc}"><div class="act-bar ${PC[ph].cls}"></div></td>`;
+}
+
+let uid=0;
+function build(){
+  const t=document.getElementById('gt');
+  let h='';
+
+  /* Banner row */
+  h+='<tr class="tr-ban">';
+  h+=`<td class="bh-blank col-act" style="border-bottom:.5px solid var(--border)"></td>`;
+  h+=`<td class="bh-blank col-resp" style="border-bottom:.5px solid var(--border)"></td>`;
+  h+=`<td class="bh-blank col-av" style="border-bottom:.5px solid var(--border)"></td>`;
+  ETAPAS.forEach(e=>{
+    h+=`<td class="${e.c} col-cell" colspan="${e.e-e.s+1}" style="border-right:.5px solid var(--border)">${e.l}</td>`;
+  });
+  h+='</tr>';
+
+  /* Month header row */
+  h+='<tr>';
+  h+='<th class="th-lbl col-act">Frente / Área</th>';
+  h+='<th class="th-lbl col-resp">Responsable</th>';
+  h+='<th class="th-lbl col-av" style="text-align:center;font-size:9px">Estado</th>';
+  MONTHS.forEach((m,i)=>{
+    h+=`<th class="th-m col-cell${i===CUR?' cur':''}">${m.replace('-','<br>')}</th>`;
+  });
+  h+='</tr>';
+
+  /* Blocks */
+  DATA.forEach(blk=>{
+    h+=`<tr class="tr-blk"><td colspan="${N+3}"><span class="blk-dot" style="background:${blk.color}"></span>${blk.label}</td></tr>`;
+
+    blk.areas.forEach(area=>{
+      const id='g'+(uid++);
+      const hasActs=area.acts&&area.acts.length>0;
+      h+=`<tr class="tr-area${hasActs?'':' no-acts'}" onclick="${hasActs?`toggle('${id}')`:''}" >`;
+      h+=`<td class="td-name"><span class="chev" id="chev-${id}">${hasActs?'▶':''}</span>${area.name}</td>`;
+      h+=`<td class="td-resp">${area.resp}</td>`;
+      h+=`<td class="td-av">${sfHtml(area.sf)}</td>`;
+      area.months.forEach((ph,i)=>{ h+=cellArea(ph,SHADE[i],i===CUR); });
+      h+='</tr>';
+
+      if(hasActs){
+        area.acts.forEach(act=>{
+          let avP=0;
+          if(typeof act.av==='number') avP=Math.round(act.av*100);
+          else if(act.av) avP=parseInt(String(act.av))||0;
+          const c=avP>=60?'#2E7D32':avP>=30?'#B8860B':'#9E9C96';
+          h+=`<tr class="tr-act" id="act-${id}">`;
+          h+=`<td class="td-act-name" title="${act.n}">↳ ${act.n}</td>`;
+          h+=`<td class="td-act-resp"></td>`;
+          h+=`<td class="td-act-av">${sfHtml(act.sf)}<div style="height:3px;background:#EDE9E2;border-radius:2px;width:30px;margin:2px auto 0"><div style="height:3px;border-radius:2px;background:${c};width:${Math.min(avP,100)}%"></div></div><div style="font-size:7.5px;color:var(--txt3);text-align:center">${avP}%</div></td>`;
+          act.m.forEach((ph,i)=>{ h+=cellAct(ph,SHADE[i],i===CUR); });
+          h+='</tr>';
+        });
+      }
+    });
+  });
+
+  t.innerHTML=h;
+}
+
+function toggle(id){
+  const rows=document.querySelectorAll(`#act-${id}`);
+  const chev=document.getElementById(`chev-${id}`);
+  const open=rows[0]&&rows[0].classList.contains('open');
+  rows.forEach(r=>r.classList.toggle('open',!open));
+  if(chev) chev.classList.toggle('open',!open);
+}
+
+build();
+</script>
+</body>
+</html>
